@@ -90,7 +90,7 @@ python -m chronorag.backtest --fresh
 2. In GitHub, open **Settings > Secrets and variables > Actions** and add three secrets: `SNOWFLAKE_ACCOUNT`,
    `SNOWFLAKE_TOKEN` and `PINECONE_API_KEY`.
 3. Open **Actions > Forecast test > Run workflow**. The job "Real Snowflake and Pinecone" then uses the real services.
-   Until the secrets are set, that job only prints a notice that nothing was tested.
+   Until the secrets are set, that job is skipped, so real Snowflake and Pinecone have not been tested yet.
 
 ## Limits
 

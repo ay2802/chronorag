@@ -33,8 +33,21 @@ jobs:
       - run: python -u -m chronorag.backtest --fresh --max-error 15.5
       - run: cat results/report.md >> "$GITHUB_STEP_SUMMARY"
 
-  cloud:
+  keys:
+    name: Look for cloud keys
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.look.outputs.ready }}
+    steps:
+      - id: look
+        env:
+          ALL_SET: ${{ secrets.SNOWFLAKE_ACCOUNT != '' && secrets.SNOWFLAKE_TOKEN != '' && secrets.PINECONE_API_KEY != '' }}
+        run: echo "ready=$ALL_SET" >> "$GITHUB_OUTPUT"
+
+  cloud:  # shown as "skipped" until the three secrets are set
     name: Real Snowflake and Pinecone
+    needs: keys
+    if: needs.keys.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -42,20 +55,8 @@ jobs:
       SNOWFLAKE_TOKEN: ${{ secrets.SNOWFLAKE_TOKEN }}
       PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
     steps:
-      - name: Look for the secrets
-        id: keys
-        run: |
-          if [ -n "$SNOWFLAKE_ACCOUNT" ] && [ -n "$SNOWFLAKE_TOKEN" ] && [ -n "$PINECONE_API_KEY" ]; then
-            echo "ready=yes" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::NOT TESTED on real Snowflake and Pinecone: the three secrets are not set"
-          fi
       - uses: actions/checkout@v5
-        if: steps.keys.outputs.ready
       - uses: actions/setup-python@v6
-        if: steps.keys.outputs.ready
         with: {python-version: "3.12"}
-      - if: steps.keys.outputs.ready
-        run: |
-          pip install -q -r requirements.txt
-          python -u -m chronorag.backtest --max-error 15.5
+      - run: pip install -q -r requirements.txt
+      - run: python -u -m chronorag.backtest --max-error 15.5
