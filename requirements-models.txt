@@ -1,0 +1,4 @@
+# Only for `--fresh`, which runs the foundation models again. Needs Python 3.12 or newer.
+torch>=2.7
+toto-2>=2
+chronos-forecasting>=3

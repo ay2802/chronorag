@@ -1,0 +1,61 @@
+name: Forecast test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install -q -r requirements.txt
+      - run: python -m pytest -q
+
+  foundation-models:
+    name: Run Toto 2.0 and Chronos-2 from scratch
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q -r requirements.txt -r requirements-models.txt
+      - run: python -u -m chronorag.backtest --fresh --max-error 15.5
+      - run: cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+
+  cloud:
+    name: Real Snowflake and Pinecone
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_TOKEN: ${{ secrets.SNOWFLAKE_TOKEN }}
+      PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+    steps:
+      - name: Look for the secrets
+        id: keys
+        run: |
+          if [ -n "$SNOWFLAKE_ACCOUNT" ] && [ -n "$SNOWFLAKE_TOKEN" ] && [ -n "$PINECONE_API_KEY" ]; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::NOT TESTED on real Snowflake and Pinecone: the three secrets are not set"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.keys.outputs.ready
+      - uses: actions/setup-python@v6
+        if: steps.keys.outputs.ready
+        with: {python-version: "3.12"}
+      - if: steps.keys.outputs.ready
+        run: |
+          pip install -q -r requirements.txt
+          python -u -m chronorag.backtest --max-error 15.5
