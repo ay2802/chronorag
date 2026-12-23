@@ -1,6 +1,6 @@
 # ChronoRAG
 
-[![Forecast test](https://github.com/ay2802/chronorag/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ay2802/chronorag/actions/workflows/test.yml)
+[![Forecast test](https://github.com/ayushyadavvv/chronorag/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ayushyadavvv/chronorag/actions/workflows/test.yml)
 
 Forecasts tomorrow's electricity price for every hour in Germany, using **time series foundation models**,
 **Pinecone** to find similar days in the past, and **Snowflake** to store, prepare and score everything.
